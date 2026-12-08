@@ -1,0 +1,49 @@
+name: Build Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # When se-agent is changed from file:../se-agent to a Git dependency,
+      # npm ci becomes sufficient. The current file dependency needs checkout.
+      - name: Checkout se-agent at verified commit
+        run: |
+          if (-not (Test-Path ../se-agent)) {
+            git clone https://github.com/hcglee/se-agent.git ../se-agent
+          }
+          git -C ../se-agent checkout 5229177a121e954cf0dd8d3bdd79925cbc1dad38
+        shell: pwsh
+
+      - name: Install and build se-agent
+        run: |
+          Set-Location ../se-agent
+          npm ci
+          npm run build
+        shell: pwsh
+
+      - name: Install desktop dependencies
+        run: npm install
+        shell: pwsh
+
+      - name: Verify and package
+        run: npm run dist:win
+        shell: pwsh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SE-Agent-Windows-x64
+          path: dist/*.exe
+          if-no-files-found: error

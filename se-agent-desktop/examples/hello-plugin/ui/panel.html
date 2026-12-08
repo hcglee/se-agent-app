@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hello Agent · Runtime Lab</title>
+  <style>
+    :root {
+      font-family: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+      color: #252d36;
+      background: #f3f5f1;
+      font-synthesis: none;
+      --paper: #fbfcfa;
+      --white: #ffffff;
+      --ink: #202830;
+      --muted: #7e8994;
+      --faint: #a1a9b0;
+      --line: #dfe4dc;
+      --line-soft: #ebefea;
+      --blue: #2859c5;
+      --blue-deep: #1e438f;
+      --blue-soft: #eaf0fa;
+      --green: #397b61;
+      --green-soft: #e7f2ec;
+      --mono: "SFMono-Regular", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      min-width: 440px;
+      background:
+        linear-gradient(rgba(53, 69, 57, .025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(53, 69, 57, .025) 1px, transparent 1px),
+        #f3f5f1;
+      background-size: 24px 24px;
+    }
+    button { font: inherit; cursor: pointer; }
+    button:focus-visible { outline: 2px solid rgba(40,89,197,.34); outline-offset: 3px; }
+    ::selection { background: #dce7fa; }
+
+    .shell {
+      width: min(1180px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 30px 34px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .masthead { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+    .eyebrow {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 9px;
+      color: #587096; font: 9.5px/1 var(--mono); letter-spacing: .13em; text-transform: uppercase;
+    }
+    .eyebrow-mark {
+      width: 19px; height: 19px; display: grid; place-items: center;
+      border-radius: 5px; background: #244a86; color: #fff; letter-spacing: 0;
+    }
+    h1 { margin: 0; color: #1e262e; font-size: 27px; line-height: 1.25; font-weight: 650; letter-spacing: -.035em; }
+    .masthead p { margin: 9px 0 0; color: #7b8691; font-size: 11.5px; line-height: 1.7; }
+    .masthead-side { display: flex; align-items: center; gap: 8px; padding-top: 5px; }
+    .status-pill, .version-pill {
+      height: 27px; display: inline-flex; align-items: center; gap: 7px; padding: 0 9px;
+      border: 1px solid #d9e5dc; border-radius: 6px; background: rgba(255,255,255,.72);
+      color: #527b67; font-size: 9.5px; white-space: nowrap;
+    }
+    .status-pill i { position: relative; width: 6px; height: 6px; border-radius: 50%; background: #4d9878; }
+    .status-pill i::after {
+      content: ""; position: absolute; inset: -3px; border: 1px solid rgba(77,152,120,.28); border-radius: 50%;
+    }
+    .version-pill { border-color: #dce1da; color: #8b959e; font-family: var(--mono); font-size: 9px; }
+
+    .runtime-strip {
+      display: grid; grid-template-columns: 1.1fr 1.25fr 1fr;
+      background: var(--white); border: 1px solid var(--line); border-radius: 11px;
+      box-shadow: 0 2px 3px rgba(31, 40, 34, .025); overflow: hidden;
+    }
+    .metric { min-width: 0; padding: 15px 19px; display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 12px; }
+    .metric + .metric { border-left: 1px solid var(--line-soft); }
+    .metric-icon {
+      width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9px;
+      background: #f1f4ef; color: #738273;
+    }
+    .metric:nth-child(2) .metric-icon { background: var(--blue-soft); color: #5271a7; }
+    .metric:nth-child(3) .metric-icon { background: var(--green-soft); color: #4b856d; }
+    .metric-label { color: #969fa7; font-size: 9.5px; }
+    .metric-value { display: flex; align-items: baseline; gap: 7px; margin-top: 4px; min-width: 0; }
+    .metric-value strong { color: #35404a; font-size: 17px; line-height: 1.2; font-weight: 620; font-variant-numeric: tabular-nums; }
+    .metric-value small { color: #9aa3ab; font-size: 9.5px; white-space: nowrap; }
+    .metric-value code {
+      overflow: hidden; text-overflow: ellipsis; color: #46648f;
+      font: 11.5px/1.4 var(--mono); white-space: nowrap;
+    }
+    .metric-value .live-text { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+    .live-dot { width: 5px; height: 5px; border-radius: 50%; background: #4c9878; }
+
+    .workspace { flex: 1; min-height: 390px; display: grid; grid-template-columns: minmax(310px, .88fr) minmax(390px, 1.12fr); gap: 16px; }
+    .column { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+    .section-heading h2 { margin: 0; color: #68737e; font-size: 10.5px; font-weight: 650; letter-spacing: .02em; }
+    .section-heading span { color: #a1a9b0; font: 8.5px/1 var(--mono); letter-spacing: .1em; }
+
+    .action-card {
+      position: relative; width: 100%; min-height: 105px; display: grid;
+      grid-template-columns: 38px minmax(0, 1fr) 24px; align-items: center; gap: 13px;
+      padding: 17px 17px 17px 18px; text-align: left; overflow: hidden;
+      border: 1px solid var(--line); border-radius: 10px; background: var(--white); color: var(--ink);
+      box-shadow: 0 2px 3px rgba(31, 40, 34, .02);
+      transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+    }
+    .action-card::before {
+      content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px;
+      border-radius: 0 3px 3px 0; background: #aab9cc; opacity: 0; transition: opacity .16s;
+    }
+    .action-card:hover:not(:disabled) { transform: translateY(-1px); border-color: #bfcbd9; box-shadow: 0 8px 22px rgba(31, 43, 57, .07); }
+    .action-card:hover:not(:disabled)::before { opacity: 1; }
+    .action-card.primary { border-color: #244a86; background: #244a86; color: #fff; }
+    .action-card.primary::before { background: #9bb9ef; opacity: 1; }
+    .action-card.primary:hover:not(:disabled) { border-color: #1b3c72; background: #1e438f; box-shadow: 0 9px 24px rgba(30, 67, 143, .20); }
+    .action-card:disabled { cursor: wait; opacity: .68; }
+    .action-icon {
+      width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px;
+      background: #eef3fa; color: #4d6d9d;
+    }
+    .action-card.primary .action-icon { background: rgba(255,255,255,.11); color: #dce8fc; }
+    .action-copy { min-width: 0; }
+    .action-index { display: block; margin-bottom: 5px; color: #a0a9b2; font: 8.5px/1 var(--mono); letter-spacing: .1em; }
+    .action-card.primary .action-index { color: #9db3d8; }
+    .action-copy strong { display: block; font-size: 13px; font-weight: 600; letter-spacing: -.01em; }
+    .action-copy small { display: block; margin-top: 6px; color: #8b959e; font: 9.5px/1.5 var(--mono); }
+    .action-card.primary .action-copy small { color: #aebfda; }
+    .action-arrow { width: 24px; height: 24px; display: grid; place-items: center; color: #9ca7b2; transition: transform .16s; }
+    .action-card:hover:not(:disabled) .action-arrow { transform: translateX(2px); }
+    .action-card.primary .action-arrow { color: #c2d2ec; }
+
+    .capability-card { padding: 15px 16px; border: 1px solid var(--line); border-radius: 10px; background: rgba(251,252,250,.72); }
+    .capability-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; color: #8a949e; font-size: 9.5px; }
+    .capability-title span { color: #a5adb4; font: 8.5px var(--mono); }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px;
+      border: 1px solid #e2e7e0; border-radius: 5px; background: #fff; color: #6f7c88; font-size: 9px;
+    }
+    .chip svg { color: #6d927d; }
+
+    .flow-card { margin-top: auto; padding: 15px 16px; border: 1px dashed #d5ddd3; border-radius: 10px; }
+    .flow-label { margin-bottom: 12px; color: #9aa3aa; font: 8.5px var(--mono); letter-spacing: .1em; }
+    .flow { display: grid; grid-template-columns: 1fr 24px 1fr 24px 1fr; align-items: center; gap: 4px; }
+    .flow-node { min-width: 0; text-align: center; }
+    .flow-node-icon {
+      width: 28px; height: 28px; display: grid; place-items: center; margin: 0 auto 7px;
+      border: 1px solid #dfe5dd; border-radius: 7px; background: #fff; color: #7b897d;
+    }
+    .flow-node:last-child .flow-node-icon { border-color: #d6e2da; color: #4d826a; background: #f0f6f2; }
+    .flow-node strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #687580; font-size: 9.5px; font-weight: 550; }
+    .flow-node small { display: block; margin-top: 3px; color: #a3abb2; font: 8px var(--mono); }
+    .flow-line { height: 1px; background: #d5ddd3; position: relative; margin-bottom: 17px; }
+    .flow-line::after { content: ""; position: absolute; right: 0; top: -2px; border-left: 4px solid #b9c4b8; border-top: 2.5px solid transparent; border-bottom: 2.5px solid transparent; }
+
+    .console-card {
+      flex: 1; min-height: 390px; display: flex; flex-direction: column; overflow: hidden;
+      border: 1px solid #2d3740; border-radius: 11px; background: #1e262d;
+      box-shadow: 0 10px 30px rgba(27, 35, 42, .12);
+    }
+    .console-header {
+      height: 49px; flex: 0 0 49px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 17px; border-bottom: 1px solid #333d45; background: #242d35;
+    }
+    .console-title { display: flex; align-items: center; gap: 9px; }
+    .console-title svg { color: #82919e; }
+    .console-title h2 { margin: 0; color: #d1d8de; font-size: 10.5px; font-weight: 550; }
+    .console-title span { padding-left: 9px; border-left: 1px solid #3b454e; color: #6f7d89; font: 8.5px var(--mono); }
+    .console-meta { display: flex; align-items: center; gap: 12px; }
+    #request-counter { color: #71808d; font: 8.5px var(--mono); letter-spacing: .06em; }
+    .console-live { display: flex; align-items: center; gap: 5px; color: #86a596; font-size: 8.5px; }
+    .console-live i { width: 5px; height: 5px; border-radius: 50%; background: #72b193; }
+    #output {
+      flex: 1; min-height: 0; margin: 0; padding: 17px 18px 20px; overflow: auto;
+      color: #b9c4cd; font: 10.5px/1.75 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .log-line { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 10px; margin-bottom: 9px; animation: log-in .18s ease-out; }
+    .log-time { color: #5e6d79; font-size: 9.5px; }
+    .log-message { color: #b9c4cd; }
+    .log-line.success .log-message { color: #9dceb2; }
+    .log-line.error .log-message { color: #efa296; }
+    .log-line.request .log-message { color: #9bbce7; }
+    .log-line.request .log-message::before { content: "→ "; color: #6687b3; }
+    .conversation-list { margin: 14px 0 4px 68px; padding: 11px 0 2px; border-top: 1px dashed #3a454e; }
+    .conversation-item { display: flex; align-items: center; gap: 7px; padding: 4px 0; color: #8494a1; font-size: 9.5px; }
+    .conversation-item::before { content: ""; width: 4px; height: 4px; flex: 0 0 auto; border-radius: 50%; background: #526779; }
+    .console-footer {
+      height: 33px; flex: 0 0 33px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 17px; border-top: 1px solid #333d45; background: #222b33;
+      color: #64737f; font: 8.5px var(--mono);
+    }
+    .console-footer span:last-child { color: #788b99; }
+
+    @keyframes log-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 900px) {
+      .shell { padding: 24px 22px; gap: 16px; }
+      .workspace { grid-template-columns: 1fr; }
+      .console-card { min-height: 330px; }
+      .flow-card { margin-top: 0; }
+      .masthead-side { flex-direction: column; align-items: flex-end; }
+    }
+    @media (max-width: 620px) {
+      .shell { padding: 20px 16px; }
+      .masthead { display: block; }
+      .masthead-side { flex-direction: row; justify-content: flex-start; margin-top: 13px; padding-top: 0; }
+      h1 { font-size: 23px; }
+      .runtime-strip { grid-template-columns: 1fr 1fr; }
+      .metric { padding: 13px; grid-template-columns: 32px minmax(0,1fr); gap: 9px; }
+      .metric-icon { width: 32px; height: 32px; }
+      .metric:nth-child(3) { grid-column: span 2; border-left: 0; border-top: 1px solid var(--line-soft); }
+      .flow { grid-template-columns: 1fr 16px 1fr 16px 1fr; }
+      .console-title span { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div>
+        <div class="eyebrow">
+          <span class="eyebrow-mark">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 4v10l-7 4-7-4V7z"/><path d="M9 9h6v6H9z"/></svg>
+          </span>
+          Hello Agent / Runtime Lab
+        </div>
+        <h1>插件运行实验台</h1>
+        <p>从沙箱界面发起一次宿主调用，观察会话权限与 Agent 工具如何协同工作。</p>
+      </div>
+      <div class="masthead-side">
+        <span class="status-pill"><i></i>宿主桥已连接</span>
+        <span class="version-pill">API v1 · SANDBOX</span>
+      </div>
+    </header>
+
+    <section class="runtime-strip" aria-label="插件运行状态">
+      <div class="metric">
+        <span class="metric-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/><path d="M8 9h8M8 13h5"/></svg>
+        </span>
+        <div>
+          <div class="metric-label">工作区会话</div>
+          <div class="metric-value"><strong id="conversation-count">—</strong><small id="conversation-unit">等待读取</small></div>
+        </div>
+      </div>
+      <div class="metric">
+        <span class="metric-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/></svg>
+        </span>
+        <div>
+          <div class="metric-label">已注册 Agent 工具</div>
+          <div class="metric-value"><code>plugin_hello</code></div>
+        </div>
+      </div>
+      <div class="metric">
+        <span class="metric-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        </span>
+        <div>
+          <div class="metric-label">后端扩展</div>
+          <div class="metric-value live-text"><span class="live-dot"></span><strong>运行正常</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <div class="column">
+        <div class="section-heading"><h2>试一下</h2><span>ACTIONS / 02</span></div>
+
+        <button class="action-card" id="refresh">
+          <span class="action-icon">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          </span>
+          <span class="action-copy">
+            <span class="action-index">01 / READ</span>
+            <strong>读取当前会话</strong>
+            <small>conversations.list</small>
+          </span>
+          <span class="action-arrow">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </span>
+        </button>
+
+        <button class="action-card primary" id="send">
+          <span class="action-icon">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11l-1 8.5 8.5-11.5H12z"/></svg>
+          </span>
+          <span class="action-copy">
+            <span class="action-index">02 / AGENT</span>
+            <strong>调用插件工具并创建任务</strong>
+            <small>agent.send · plugin_hello</small>
+          </span>
+          <span class="action-arrow">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </span>
+        </button>
+
+        <section class="capability-card">
+          <div class="capability-title">当前清单权限 <span>04 GRANTED</span></div>
+          <div class="chips">
+            <span class="chip"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg>Agent 工具</span>
+            <span class="chip"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg>系统提示</span>
+            <span class="chip"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg>会话读取</span>
+            <span class="chip"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg>任务发起</span>
+          </div>
+        </section>
+
+        <section class="flow-card" aria-label="插件调用链路">
+          <div class="flow-label">REQUEST PATH</div>
+          <div class="flow">
+            <div class="flow-node">
+              <span class="flow-node-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></span>
+              <strong>沙箱界面</strong><small>IFRAME</small>
+            </div>
+            <div class="flow-line"></div>
+            <div class="flow-node">
+              <span class="flow-node-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 4v10l-7 4-7-4V7z"/></svg></span>
+              <strong>宿主桥</strong><small>PERMISSION</small>
+            </div>
+            <div class="flow-line"></div>
+            <div class="flow-node">
+              <span class="flow-node-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3l7 4v10l-7 4-7-4V7z"/><path d="M9 12l2 2 4-4"/></svg></span>
+              <strong>Agent 运行时</strong><small>SE-AGENT</small>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="console-card">
+        <header class="console-header">
+          <div class="console-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5M12 19h8"/></svg>
+            <h2>桥接日志</h2>
+            <span>LIVE OUTPUT</span>
+          </div>
+          <div class="console-meta">
+            <span id="request-counter">0 REQUESTS</span>
+            <span class="console-live"><i></i>LIVE</span>
+          </div>
+        </header>
+        <pre id="output" aria-live="polite"></pre>
+        <footer class="console-footer">
+          <span>window.sePlugin.request()</span>
+          <span>ORIGIN ISOLATED · NODE DISABLED</span>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const output = document.getElementById('output');
+    const count = document.getElementById('conversation-count');
+    const unit = document.getElementById('conversation-unit');
+    const counter = document.getElementById('request-counter');
+    const refreshButton = document.getElementById('refresh');
+    const sendButton = document.getElementById('send');
+    let requestId = 0;
+
+    function time() {
+      return new Date().toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    function log(message, kind) {
+      const line = document.createElement('div');
+      line.className = 'log-line ' + (kind || '');
+      const stamp = document.createElement('span');
+      stamp.className = 'log-time';
+      stamp.textContent = time();
+      const text = document.createElement('span');
+      text.className = 'log-message';
+      text.textContent = message;
+      line.append(stamp, text);
+      output.append(line);
+      output.scrollTop = output.scrollHeight;
+      return text;
+    }
+    function call(method, params) {
+      const id = String(++requestId);
+      counter.textContent = requestId + ' REQUEST' + (requestId === 1 ? '' : 'S');
+      log(method, 'request');
+      return window.sePlugin.request({ id, method, params });
+    }
+
+    log('插件页面已加载，等待操作。', 'success');
+
+    refreshButton.onclick = async () => {
+      refreshButton.disabled = true;
+      try {
+        const response = await call('conversations.list');
+        if (!response.ok) throw new Error(response.error || '宿主请求失败');
+        count.textContent = String(response.result.length);
+        unit.textContent = '个本地会话';
+        log('宿主返回 ' + response.result.length + ' 个会话。', 'success');
+        if (response.result.length) {
+          const list = document.createElement('div');
+          list.className = 'conversation-list';
+          response.result.slice(0, 6).forEach((conversation) => {
+            const item = document.createElement('div');
+            item.className = 'conversation-item';
+            item.textContent = conversation.title || '未命名任务';
+            list.append(item);
+          });
+          if (response.result.length > 6) {
+            const more = document.createElement('div');
+            more.className = 'conversation-item';
+            more.textContent = '其余 ' + (response.result.length - 6) + ' 个会话可在宿主侧查看';
+            list.append(more);
+          }
+          output.append(list);
+          output.scrollTop = output.scrollHeight;
+        }
+      } catch (error) {
+        log('读取失败：' + error.message, 'error');
+      } finally {
+        refreshButton.disabled = false;
+      }
+    };
+
+    sendButton.onclick = async () => {
+      sendButton.disabled = true;
+      try {
+        const response = await call('agent.send', {
+          content: '请调用 plugin_hello 工具问候 Ada，然后告诉我工具返回了什么。'
+        });
+        if (!response.ok) throw new Error(response.error || '任务创建失败');
+        log('任务已提交：' + response.result.runId, 'success');
+        log('宿主已打开该任务，可返回对话查看流式执行和工具结果。');
+      } catch (error) {
+        log('发送失败：' + error.message, 'error');
+      } finally {
+        sendButton.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>

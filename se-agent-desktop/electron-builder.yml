@@ -1,0 +1,43 @@
+appId: io.github.seagent.desktop
+productName: SE Agent
+copyright: Copyright © 2026 SE Agent
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - out/**/*
+  - package.json
+  - "!tests/**/*"
+  - "!src/**/*"
+  - "!**/*.map"
+asar: true
+# ripgrep 是平台二进制，不能留在 asar 内执行
+asarUnpack:
+  - node_modules/@vscode/ripgrep/bin/**
+  - node_modules/@vscode/ripgrep-linux-*/bin/**
+  - node_modules/@vscode/ripgrep-darwin-*/bin/**
+  - node_modules/@vscode/ripgrep-win32-*/bin/**
+npmRebuild: false
+nodeGypRebuild: false
+# Linux 上打 Windows 包：打包前注入 win32 ripgrep 平台二进制
+beforePack: scripts/before-pack.cjs
+linux:
+  target:
+    - AppImage
+    - deb
+  category: Development
+  artifactName: SE-Agent-${version}-${arch}.${ext}
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: SE-Agent-Setup-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: SE Agent
+publish: null

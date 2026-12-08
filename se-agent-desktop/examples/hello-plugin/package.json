@@ -1,0 +1,29 @@
+{
+  "name": "hello-agent-plugin",
+  "version": "1.0.0",
+  "description": "示例：同时扩展 se-agent 工具、系统提示和桌面界面",
+  "author": "SE Agent Examples",
+  "main": "index.js",
+  "seAgent": {
+    "apiVersion": 1,
+    "id": "example.hello",
+    "name": "Hello 扩展示例",
+    "description": "演示工具、提示词和沙箱界面的完整插件闭环",
+    "main": "index.js",
+    "permissions": [
+      "agent:tools",
+      "agent:prompt",
+      "conversations:read",
+      "conversations:send"
+    ],
+    "contributes": {
+      "views": [
+        {
+          "id": "hello-panel",
+          "title": "Hello 面板",
+          "entry": "ui/panel.html"
+        }
+      ]
+    }
+  }
+}
